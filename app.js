@@ -119,7 +119,7 @@ async function push(){let did=false;
         else delete ST.files[f];
         if(!ST.dirty[f])break}}}
   return did}
-const APP_VERSION='1.3.0';
+const APP_VERSION='1.4.0';
 const deviceName=()=>(ST.cfg&&ST.cfg.device)||'CardBlanche';
 window.addEventListener('online',()=>queueSync(300));window.addEventListener('offline',()=>setSync('offline'));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')queueSync(300);else if(Object.keys(ST.dirty).length)sync()});
@@ -532,12 +532,30 @@ function startRun(){sheet(`<h3>Start a pay run</h3><p class="small muted">Lists 
     upsert('payruns.json',run,`pay run ${date}: start`);
     cards.forEach(c=>upsert('balances.json',{runId:id,cardId:c.id,currency:c.currency||'CAD',balance:null,paid:false,paidDate:null,flag:false,flagNote:''},`pay run ${date}: start`));
     closeSheet();payMode='run';render()}})}
-function runTotals(run){const t={CAD:0,USD:0};runBals(run.id).forEach(b=>{if(b.balance!=null)t[b.currency||'CAD']=r2(t[b.currency||'CAD']+b.balance)});return t}
+const payAmt=b=>b.balance==null?0:b.balance;
+function runTotals(run){const t={CAD:0,USD:0};runBals(run.id).forEach(b=>{const v=payAmt(b);if(v>0)t[b.currency||'CAD']=r2(t[b.currency||'CAD']+v)});return t}
 function fundTotals(run){const t={CAD:0,USD:0};(run.funding||[]).forEach(f=>t[f.currency||'CAD']=r2(t[f.currency||'CAD']+(Number(f.amount)||0)));return t}
 function runBlockers(run){const bs=runBals(run.id);const out=[];const miss=bs.filter(b=>b.balance==null).length;if(miss)out.push(`${miss} balance${miss>1?'s':''} not entered`);
   const unpaid=bs.filter(b=>b.balance!=null&&b.balance>0&&!b.paid&&!b.flag).length;if(unpaid)out.push(`${unpaid} card${unpaid>1?'s':''} not marked Paid or Flagged`);return out}
-function dueChip(c,run){const due=nextDue(c,parseD(run.date));if(!due)return `<span class="chip" style="cursor:pointer" data-act="setdue" data-id="${c.id}" title="Set this card's payment due day">due day ?</span>`;
-  const gap=Number(S().roundGapDays||25);const before=due<=addDays(parseD(run.date),gap);return `<span class="chip ${before?'warn':''}" title="${before?'Due before your next expected pay run':''}">due ${fmtDate(due)}${before?' · before next run':''}</span>`}
+function runDue(c,run,b){return b&&b.dueDate?parseD(b.dueDate):nextDue(c,parseD(run.date))}
+function dueChip(c,run){const b=getBal(run.id,c.id)||{};const tap=`style="cursor:pointer" data-act="duesheet" data-id="${c.id}" title="Due date and statement amount"`;
+  const st=b.stmt!=null?` · stmt ${money(b.stmt,c.currency)}`:'';
+  if(b.balance!=null&&b.balance<=0)return `<span class="chip" ${tap}>no payment needed</span>`;
+  if(b.stmt!=null&&b.stmt<=0)return `<span class="chip" ${tap}>no payment due this statement</span>`;
+  const due=runDue(c,run,b);if(!due)return `<span class="chip" ${tap}>due day ?${st}</span>`;
+  const gap=Number(S().roundGapDays||25);const before=due<=addDays(parseD(run.date),gap);return `<span class="chip ${before?'warn':''}" ${tap}>due ${fmtDate(due)}${st}${before?' · before next run':''}</span>`}
+function dueSheet(run,cardId){const c=cardById(cardId);const b=getBal(run.id,cardId);const due=runDue(c,run,b);const iso=due?due.toISOString().slice(0,10):'';
+  sheet(`<h3>Payment due · ${esc(cardLabel(c))}</h3>
+   <div class="grid2"><div><label>This statement's due date</label><input id="x-dd" type="date" value="${iso}"></div><div><label>Statement balance (optional)</label><input id="x-st" type="text" inputmode="decimal" value="${b.stmt!=null?b.stmt.toFixed(2):''}" placeholder="same as balance"></div></div>
+   <label>Regular due day (1–31)</label><input id="x-day" type="number" min="1" max="31" inputmode="numeric" value="${c.dueDay??''}">
+   <p class="tiny muted">The due date and statement amount apply to this pay run only. The regular due day is used to predict next month. Leave the statement blank if it matches the balance; enter 0 if nothing is due this statement.</p>
+   <div class="btns" style="margin-top:14px"><button class="primary" id="x-ok" style="flex:1">Save</button><button data-close>Cancel</button></div>`,el=>{
+   el.querySelector('#x-ok').onclick=()=>{const dd=el.querySelector('#x-dd').value,stv=el.querySelector('#x-st').value.replace(/[$,\s]/g,''),dv=el.querySelector('#x-day').value.trim();
+     const day=dv===''?null:Number(dv);if(day!=null&&(!(day>=1&&day<=31)||day%1)){toast('Use a day from 1 to 31');return}
+     const stn=stv===''?null:Number(stv);if(stv!==''&&isNaN(stn)){toast('Statement amount is not a number');return}
+     if(day!==c.dueDay){c.dueDay=day;saveCard(c,`due day ${cardLabel(c)}`)}
+     const pred=nextDue(c,parseD(run.date));const predIso=pred?pred.toISOString().slice(0,10):'';
+     b.dueDate=dd&&dd!==predIso?dd:null;b.stmt=stn;upsert('balances.json',b,`pay run ${run.date}: due/statement ${cardName(cardId)}`);closeSheet();render()}})}
 function vPay(){
   const dr=draftRun();
   let h=`<div class="seg" style="max-width:520px"><button data-act="pmode" data-m="run" class="${payMode==='run'?'on':''}">${dr?'Current run':'Pay run'}</button><button data-act="pmode" data-m="history" class="${payMode==='history'?'on':''}">History${openFlags().length?' · 🚩'+openFlags().length:''}</button></div>`;
@@ -549,14 +567,14 @@ function vPay(){
   const cards=bs.map(b=>cardById(b.cardId)).filter(Boolean).sort((a,b)=>(a.currency==='USD')-(b.currency==='USD')||(a.payeeOrder||99)-(b.payeeOrder||99));
   const entered=bs.filter(b=>b.balance!=null).length,paid=bs.filter(b=>b.paid).length,flags=bs.filter(b=>b.flag).length;
   const tot=runTotals(run),fun=fundTotals(run),block=runBlockers(run);const missing=cardsForNewRun().filter(c=>!byCard.has(c.id));
-  const row=(c,i)=>{const b=byCard.get(c.id);const d=cardDef(c);const zero=b.balance===0;
-    return `<div class="prow ${b.flag?'flag':''} ${!b.paid&&!b.flag&&nextDue(c,parseD(run.date))&&nextDue(c,parseD(run.date))<=addDays(parseD(run.date),Number(S().roundGapDays||25))?'due':''}">
+  const row=(c,i)=>{const b=byCard.get(c.id);const d=cardDef(c);const zero=b.balance!=null&&b.balance<=0;
+    return `<div class="prow ${b.flag?'flag':''} ${!b.paid&&!b.flag&&!zero&&!(b.stmt!=null&&b.stmt<=0)&&runDue(c,run,b)&&runDue(c,run,b)<=addDays(parseD(run.date),Number(S().roundGapDays||25))?'due':''}">
       <div class="o">${reorder?`<div class="ord"><button data-act="mv" data-id="${c.id}" data-d="-1" tabindex="-1">▲</button><button data-act="mv" data-id="${c.id}" data-d="1" tabindex="-1">▼</button></div>`:(c.payeeOrder||'')}</div>
       <div class="f">${miniCard(d)}</div>
       <div class="n"><div class="ellipsis" style="cursor:pointer" data-act="opencard" data-id="${c.id}">${esc(d.name)}</div><div class="tiny muted">${c.last4?'·· '+esc(c.last4):''}${c.dormant?' · dormant':''}${c.status==='closed'?' · closed — final balance':''}${c.autopayMinimum?' · autopay min':''}</div></div>
       <div class="d">${b.flag?`<span class="chip bad" style="cursor:pointer" data-act="flag" data-id="${c.id}">🚩 ${esc(b.flagNote)}</span>`:dueChip(c,run)} ${bonusChip(c.id)}</div>
       <div class="b"><input type="text" inputmode="decimal" autocomplete="off" class="${b.balance==null?'missing':''}" data-bal="${c.id}" data-keep="bal-${c.id}" value="${b.balance!=null?b.balance.toFixed(2):''}" placeholder="${c.currency==='USD'?'US$':'$'} balance" aria-label="Balance for ${esc(d.name)}"></div>
-      <div class="a">${zero?'<span class="chip ok">nothing to pay</span>':`<button class="pbtn ${b.paid?'on':''}" data-act="paid" data-id="${c.id}" tabindex="-1" ${b.balance==null?'disabled':''}>${b.paid?'✓ Paid':'Paid'}</button>`}<button class="pbtn ${b.flag?'flagon':''}" data-act="flag" data-id="${c.id}" tabindex="-1">🚩</button></div></div>`};
+      <div class="a">${zero?`<span class="chip ok">${b.balance<0?'credit · ':''}nothing to pay</span>`:`<button class="pbtn ${b.paid?'on':''}" data-act="paid" data-id="${c.id}" tabindex="-1" ${b.balance==null?'disabled':''}>${b.paid?'✓ Paid':'Paid'}</button>`}<button class="pbtn ${b.flag?'flagon':''}" data-act="flag" data-id="${c.id}" tabindex="-1">🚩</button></div></div>`};
   const cad=cards.filter(c=>c.currency!=='USD'),usd=cards.filter(c=>c.currency==='USD');
   h+=`<div class="payhead"><div class="grow"><div class="big">Pay run · <span style="cursor:pointer" data-act="rundate">${fmtDateY(run.date)}</span></div><div class="small muted">Enter every balance (0 is fine), then fund it and mark each card Paid. Enter moves to the next card.</div></div>
     <span class="chip ${entered===bs.length?'ok':''}">Balances ${entered}/${bs.length}</span><span class="chip ${paid+flags===bs.length?'ok':''}">Paid ${paid}/${bs.length}</span>${flags?`<span class="chip bad">🚩 ${flags}</span>`:''}<button class="sm ${reorder?'primary':''}" data-act="reorder">${reorder?'Done reordering':'Reorder'}</button></div>`;
@@ -693,6 +711,7 @@ $('#app').addEventListener('click',e=>{const t=e.target.closest('[data-act]');if
     case 'mv':movePayee(id,Number(t.dataset.d));break;
     case 'paid':{const b=getBal(run.id,id);if(b.balance==null)return;b.paid=!b.paid;b.paidDate=b.paid?todayISO():null;upsert('balances.json',b,`pay run ${run.date}: ${b.paid?'paid':'unpaid'} ${cardName(id)}`);render();break}
     case 'flag':flagSheet(run,id);break;
+    case 'duesheet':{dueSheet(draftRun(),id);break}
     case 'setdue':{const c=cardById(id);numberSheet(`Payment due day · ${cardLabel(c)}`,'Day of the month the payment is due (1–31)',c.dueDay,v=>{if(v!=null&&(v<1||v>31)){toast('Use a day from 1 to 31');return}c.dueDay=v;saveCard(c,`due day ${cardLabel(c)}`);render()});break}
     case 'rest':{const i=Number(t.dataset.i);const f=run.funding[i];const tot=runTotals(run),fun=fundTotals(run);f.amount=r2((Number(f.amount)||0)+tot[f.currency]-fun[f.currency]);if(f.amount<0)f.amount=0;upsert('payruns.json',run,`pay run ${run.date}: funding`);render();break}
     case 'rundate':numberLikeDate(run);break;
