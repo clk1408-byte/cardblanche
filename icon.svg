@@ -1,29 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
 <defs>
- <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b4452"/><stop offset="1" stop-color="#161a20"/></linearGradient>
- <radialGradient id="glow" cx="0.3" cy="0.2" r="0.8"><stop offset="0" stop-color="#ffffff" stop-opacity="0.10"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
- <linearGradient id="card" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9dde3"/></linearGradient>
- <linearGradient id="clip" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#d7dbe0"/><stop offset="0.5" stop-color="#8f969f"/><stop offset="1" stop-color="#5d636b"/></linearGradient>
- <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity="0"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0.38"/><stop offset="0.75" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
- <linearGradient id="fold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5f656e"/><stop offset="1" stop-color="#2b2f35"/></linearGradient>
- <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="14"/><feOffset dy="16"/><feComponentTransfer><feFuncA type="linear" slope="0.55"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
- <filter id="sh2" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dx="0" dy="6"/><feComponentTransfer><feFuncA type="linear" slope="0.45"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4350"/><stop offset="1" stop-color="#171b21"/></linearGradient>
+ <radialGradient id="glow" cx="0.3" cy="0.15" r="0.85"><stop offset="0" stop-color="#fff" stop-opacity="0.10"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+ <linearGradient id="card" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="316" y2="200"><stop offset="0" stop-color="#fafbfc"/><stop offset="1" stop-color="#d3d7dd"/></linearGradient>
+ <linearGradient id="clip" gradientUnits="userSpaceOnUse" x1="0" y1="46" x2="0" y2="142"><stop offset="0" stop-color="#d9dde2"/><stop offset="0.15" stop-color="#8e959e"/><stop offset="0.55" stop-color="#5c636b"/><stop offset="0.88" stop-color="#40454c"/><stop offset="1" stop-color="#6b727b"/></linearGradient>
+ <linearGradient id="sheen" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="242" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.45" stop-color="#fff" stop-opacity="0.18"/><stop offset="0.7" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <linearGradient id="fold" gradientUnits="userSpaceOnUse" x1="-26" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#2f343a"/><stop offset="0.6" stop-color="#8d949d"/><stop offset="1" stop-color="#c8cdd3"/></linearGradient>
+ <filter id="sh" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur in="SourceAlpha" stdDeviation="16"/><feOffset dy="22"/><feComponentTransfer><feFuncA type="linear" slope="0.6"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="sh2" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur in="SourceAlpha" stdDeviation="7"/><feOffset dy="10"/><feComponentTransfer><feFuncA type="linear" slope="0.45"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>
-<rect width="512" height="512" rx="112" fill="url(#bg)"/>
-<rect width="512" height="512" rx="112" fill="url(#glow)"/>
-<g transform="translate(256 262) scale(1.0) rotate(-14) translate(-256 -256)">
- <g filter="url(#sh)">
-  <rect x="92" y="160" width="328" height="206" rx="24" fill="url(#card)"/>
- </g>
- <rect x="318" y="322" width="80" height="14" rx="7" fill="#b9bfc8"/>
- <circle cx="388" cy="200" r="20" fill="#c3c8cf"/><circle cx="366" cy="200" r="20" fill="#d3d7dd" fill-opacity="0.9"/>
- <!-- clip: fold above the card edge, then band down the face -->
- <path d="M130 162 c0 -22 10 -30 28 -30 h112 c18 0 28 8 28 30 z" fill="url(#fold)"/>
- <g filter="url(#sh2)">
-  <path d="M124 160 h180 v118 c0 26 -14 38 -40 38 h-100 c-26 0 -40 -12 -40 -38 z" fill="url(#clip)"/>
- </g>
- <path d="M124 160 h180 v118 c0 26 -14 38 -40 38 h-100 c-26 0 -40 -12 -40 -38 z" fill="url(#sheen)"/>
- <path d="M126 161 h176" stroke="#ffffff" stroke-opacity="0.8" stroke-width="3" stroke-linecap="round"/>
- <path d="M150 298 h128" stroke="#000000" stroke-opacity="0.08" stroke-width="2"/>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/><rect width="512" height="512" rx="112" fill="url(#glow)"/>
+<g filter="url(#sh)">
+ <g transform="translate(0 11.0)"><g transform="matrix(0.8570 -0.5150 0.6400 0.7700 60.25 258.40)" fill="#8f959d"><rect x="0" y="0" width="300" height="210" rx="20"/></g></g>
+ <g transform="matrix(0.8570 -0.5150 0.6400 0.7700 60.25 258.40)" fill="url(#card)"><rect x="0" y="0" width="300" height="210" rx="20"/></g>
 </g>
+<g transform="matrix(0.8570 -0.5150 0.6400 0.7700 60.25 258.40)">
+ <circle cx="258" cy="94" r="15" fill="#b9bec6"/><circle cx="276" cy="94" r="15" fill="#cfd3d9" fill-opacity="0.9"/>
+ <rect x="70" y="170" width="120" height="13" rx="6.5" fill="#c2c7ce"/>
+</g>
+<g filter="url(#sh2)">
+ <g transform="translate(0 6.0)"><g transform="matrix(0.8570 -0.5150 0.6400 0.7700 60.25 258.40)" fill="#3d4248"><path d="M-2 46 h196 a48 48 0 0 1 0 96 h-196 z"/></g></g>
+ <g transform="matrix(0.8570 -0.5150 0.6400 0.7700 60.25 258.40)"><rect x="-24" y="46" width="30" height="96" rx="14" fill="url(#fold)"/></g>
+ <g transform="matrix(0.8570 -0.5150 0.6400 0.7700 60.25 258.40)" fill="url(#clip)"><path d="M-2 46 h196 a48 48 0 0 1 0 96 h-196 z"/></g>
+</g>
+<g transform="matrix(0.8570 -0.5150 0.6400 0.7700 60.25 258.40)"><g fill="url(#sheen)"><path d="M-2 46 h196 a48 48 0 0 1 0 96 h-196 z"/></g><path d="M2 48 H194" stroke="#fff" stroke-opacity="0.8" stroke-width="2.5" stroke-linecap="round"/></g>
 </svg>
