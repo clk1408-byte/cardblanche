@@ -119,7 +119,7 @@ async function push(){let did=false;
         else delete ST.files[f];
         if(!ST.dirty[f])break}}}
   return did}
-const APP_VERSION='1.4.4';
+const APP_VERSION='1.5.0';
 const deviceName=()=>(ST.cfg&&ST.cfg.device)||'CardBlanche';
 window.addEventListener('online',()=>queueSync(300));window.addEventListener('offline',()=>setSync('offline'));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')queueSync(300);else if(Object.keys(ST.dirty).length)sync()});
@@ -292,10 +292,25 @@ function faceHTML(c){const d=cardDef(c);const u=imgUrl(d);const tags0=[c.dormant
   if(u)return `<div class="cface" data-act="opencard" data-id="${esc(c.id)}"><div class="ccard img" style="background-image:url(${u});">${c.last4||c.status==='closed'?`<span class="l4tag">${[c.status==='closed'?'Closed':'',c.last4?'•••• '+esc(c.last4):''].filter(Boolean).join(' · ')}</span>`:''}</div><div class="capt"><div class="row"><div class="grow ellipsis" style="font-weight:600">${esc(d.name)}</div><div class="small muted">${esc((PROGRAMS[d.program]||{name:''}).name)}</div></div><div class="small muted">${earnSummary(d)}</div><div class="small muted">${c.status==='closed'?'Closed'+(c.closedDate?' '+fmtDateY(c.closedDate):''):feeText(d)}${tags0.length?' · '+tags0.join(' · '):''}</div>${bonusMini(c.id)}</div></div>`;
   const tags=[c.dormant?'dormant':'',c.currency==='USD'?'USD':'',!c.inPayRun&&c.status!=='closed'?'not in pay runs':''].filter(Boolean);
   return `<div class="ccard" style="background:${grad(d)};position:relative" data-act="opencard" data-id="${esc(c.id)}"><div class="row"><div class="iss grow">${esc(ISS2[d.issuer]||'')}</div><div class="meta">${esc((PROGRAMS[d.program]||{name:''}).name)}</div></div><div class="row"><div class="chipg"></div><div class="grow"></div><div class="face-l4">${c.last4?'•••• '+esc(c.last4):''}</div></div><div><div class="nm">${esc(d.name)}</div><div class="meta">${earnSummary(d)}</div><div class="row"><div class="meta grow">${c.status==='closed'?'Closed'+(c.closedDate?' '+fmtDateY(c.closedDate):''):feeText(d)}${tags.length?' · '+tags.join(' · '):''}</div><div class="nwm">${NW_SHORT[d.network]||''}</div></div></div></div>`+(c.status!=='closed'?`<div class="capt" style="margin:-6px 0 12px">${bonusMini(c.id)}</div>`:'')}
-function vWallet(){const act=activeCards().sort((a,b)=>(a.payeeOrder||99)-(b.payeeOrder||99)),cl=closedCards();
+function bankName(c){const d=cardDef(c);return ISS2[d.issuer]||ISS2[c.issuer]||'Other'}
+function byBank(list){const g={};list.forEach(c=>{const k=bankName(c);(g[k]=g[k]||[]).push(c)});
+  return Object.keys(g).sort((a,b)=>a.localeCompare(b,'en',{sensitivity:'base'})).map(k=>[k,g[k].sort((a,b)=>cardDef(a).name.localeCompare(cardDef(b).name)||String(a.last4||'').localeCompare(String(b.last4||'')))])}
+/* chip shown on the top strip: spend-bonus progress first, else an annual fee posting within 30 days */
+function stackChip(c){if(c.status==='closed')return'';
+  const b=activeBonuses().find(x=>x.cardId===c.id),m=b&&nextMilestone(b);
+  if(m&&m.type==='spend'){const st=msState(b,m);if(st.s==='reached')return`<span class="schip ok">Bonus reached</span>`;
+    const hot=st.s==='behind'||st.s==='late'||(st.n!=null&&st.n<=14);return`<span class="schip${hot?' bad':''}">${moneyR(st.left)} left${st.n!=null?' · '+(st.n<0?'late':st.n===1?'1 day':st.n+' days'):''}</span>`}
+  const f=nextFee(c);if(f){const n=daysBetween(today(),f);if(n>=0&&n<=30)return`<span class="schip warn">${moneyR(c.annualFee,c.currency)} fee · ${n===0?'this month':n===1?'1 day':n+' days'}</span>`}
+  return''}
+function stackFace(c){const d=cardDef(c);const u=imgUrl(d);const l4=c.last4?`<span class="schip l4">${c.status==='closed'?'Closed · ':''}•••• ${esc(c.last4)}</span>`:c.status==='closed'?'<span class="schip l4">Closed</span>':'';
+  const chips=`<div class="schips">${stackChip(c)}${l4}</div>`;
+  if(u)return`<div class="ccard img sface" style="background-image:url(${u})" data-act="opencard" data-id="${esc(c.id)}">${chips}</div>`;
+  return`<div class="ccard sface" style="background:${grad(d)}" data-act="opencard" data-id="${esc(c.id)}"><div class="row"><div class="iss grow">${esc(ISS2[d.issuer]||'')}</div></div><div class="nm" style="margin-top:4px">${esc(d.name)}</div><div class="grow"></div><div class="row"><div class="face-l4 grow">${c.last4?'•••• '+esc(c.last4):''}</div><div class="nwm">${NW_SHORT[d.network]||''}</div></div>${chips}</div>`}
+function stacksHTML(list){return`<div class="wstack">${byBank(list).flatMap(([,cs])=>cs).map(stackFace).join('')}</div>`}
+function vWallet(){const act=activeCards(),cl=closedCards();
   let h=`<div class="seg"><button data-act="wtab" data-t="active" class="${walletTab==='active'?'on':''}">Active · ${act.length}</button><button data-act="wtab" data-t="closed" class="${walletTab==='closed'?'on':''}">Closed · ${cl.length}</button></div>`;
-  if(walletTab==='active'){h+=`<button class="primary" style="width:100%;margin-bottom:12px" data-act="addcard">+ Add card</button><div class="wgrid">`+act.map(faceHTML).join('')+`</div>`}
-  else h+=cl.length?`<div class="wgrid">${cl.map(faceHTML).join('')}</div>`:`<div class="empty">No closed cards.</div>`;
+  if(walletTab==='active')h+=`<button class="primary" style="width:100%;margin-bottom:12px" data-act="addcard">+ Add card</button>`+stacksHTML(act);
+  else h+=cl.length?stacksHTML(cl):`<div class="empty">No closed cards.</div>`;
   return h}
 function cardDetail(id){const c=cardById(id);if(!c)return;const d=cardDef(c);const ev=eventsFor(id);const b=openBonus(id);
   const due=nextDue(c),fee=nextFee(c);

@@ -162,6 +162,20 @@ a.lnk{color:var(--blue)}
   .paygrid .side{position:sticky;top:70px}
 }
 .ccard.img{position:relative}
+/* Wallet: stacked cards grouped by bank */
+.wbank{margin-bottom:18px}
+.wbankh{display:flex;justify-content:space-between;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:0 4px 6px;color:var(--muted,#999)}
+.wstack{display:flex;flex-direction:column;max-width:440px;margin:0 auto}
+.wstack .sface{max-height:none;width:100%;margin:0 0 calc(68px - 63.05%) 0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 -4px 14px rgba(0,0,0,.45);transition:transform .15s}
+.wstack .sface:last-child{margin-bottom:0}
+.wstack .sface:active{transform:translateY(-4px)}
+.schips{position:absolute;top:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:85%}
+.schip{background:rgba(20,20,24,.72);backdrop-filter:blur(4px);color:#fff;font-size:12px;padding:4px 9px;border-radius:10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.schip.l4{letter-spacing:.8px}
+.schip.warn{background:rgba(90,62,10,.85);color:#f5c463}
+.schip.bad{background:rgba(110,20,20,.85);color:#ffb4b4}
+.schip.ok{background:rgba(15,80,45,.85);color:#9fe3b9}
+@media (min-width:900px){.wbanks{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:0 24px;align-items:start}}
 </style>
 </head>
 <body>
