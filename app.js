@@ -31,10 +31,10 @@ function toast(t){const el=document.createElement('div');el.className='toast';el
    data[name]                 — this device's current copy
    dirty[name] = reason text  — changed here, not yet on GitHub
    On a clash, both sides are merged against the base, record by record. */
-const FILES=['cards.json','card-events.json','payruns.json','balances.json','settings.json','bonuses.json','advisor-log.json','pmb-offers.json','playbook.json','pot-offers.json'];
-/* pmb-offers.json, pot-offers.json and playbook.json are read-only here (written by Claude); they are never marked dirty, so never pushed. */
+const FILES=['cards.json','card-events.json','payruns.json','balances.json','settings.json','bonuses.json','advisor-log.json','pmb-offers.json','playbook.json','pot-offers.json','benefits.json'];
+/* pmb-offers.json, pot-offers.json, benefits.json and playbook.json are read-only here (written by Claude); they are never marked dirty, so never pushed. */
 const KEYF={'bonuses.json':r=>r.id,'cards.json':r=>r.id,'card-events.json':r=>r.id,'payruns.json':r=>r.id,'balances.json':r=>r.runId+'|'+r.cardId,'advisor-log.json':r=>r.id};
-const EMPTY={'bonuses.json':[],'cards.json':[],'card-events.json':[],'payruns.json':[],'balances.json':[],'settings.json':{},'advisor-log.json':[],'pmb-offers.json':{},'playbook.json':{},'pot-offers.json':{}};
+const EMPTY={'bonuses.json':[],'cards.json':[],'card-events.json':[],'payruns.json':[],'balances.json':[],'settings.json':{},'advisor-log.json':[],'pmb-offers.json':{},'playbook.json':{},'pot-offers.json':{},'benefits.json':{}};
 const ST={cfg:LS.get('cb_cfg'),files:{},data:{},dirty:{},head:null,etag:null,sync:{state:'idle',msg:'',at:LS.get('cb_lastsync')}};
 (function load(){const s=LS.get('cb_state');if(s){ST.files=s.files||{};ST.data=s.data||{};ST.dirty=s.dirty||{};ST.head=s.head||null;ST.imgTree=s.imgTree||null;ST.imgIndex=s.imgIndex||{};
     /* saved by a version that didn't know about card images: look at the whole repo again */
@@ -120,7 +120,7 @@ async function push(){let did=false;
         else delete ST.files[f];
         if(!ST.dirty[f])break}}}
   return did}
-const APP_VERSION='1.6.2';
+const APP_VERSION='1.7.0';
 const deviceName=()=>(ST.cfg&&ST.cfg.device)||'CardBlanche';
 window.addEventListener('online',()=>queueSync(300));window.addEventListener('offline',()=>setSync('offline'));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')queueSync(300);else if(Object.keys(ST.dirty).length)sync()});
