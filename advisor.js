@@ -9,6 +9,7 @@ const ADV=()=>Object.assign({},ADV_DEFAULT,S().advisor||{});
 function setAdv(patch,why){setSetting('advisor',Object.assign({},S().advisor||{},patch),why||'advisor settings')}
 const PMB=()=>ST.data['pmb-offers.json']||{};
 const PLAYBOOK=()=>(ST.data['playbook.json']||{}).entries||[];
+const POT=()=>(ST.data['pot-offers.json']||{}).cards||{};
 const ADVLOG=()=>ST.data['advisor-log.json']||[];
 const ym=d=>isoD(d).slice(0,7);
 const addMo=(d,n)=>{const x=new Date(d);x.setMonth(x.getMonth()+n);return x};
@@ -55,12 +56,25 @@ function advElig(cat){const a=ADV(),why=[],t=today();let s='ok';const no=x=>{s='
     const nb=activeBonuses().length;if(nb>=a.maxBonuses)warn(`You’re already working on ${nb} welcome bonuses.`)}
   return{s,why,h}}
 
+/* ---------- minimum spend vs monthly spend, offer end date (Prince of Travel) ---------- */
+function monthlySpend(){return Object.values(S().spend||{}).reduce((x,y)=>x+(Number(y)||0),0)}
+function spendCheck(catId){const p=POT()[catId];if(!p)return null;const cap=monthlySpend();const out=[];let s='ok';const t=today();
+  const tiers=(p.tiers||[]).filter(x=>x.spend>1&&x.days>0);const per=x=>x.spend/(x.days/30.44);const k=v=>v>=1000?Math.round(v/1000)+'k':v;
+  const line=(x,lab)=>`${lab}: ${moneyR(x.spend)} in ${x.days>=360?'12 months':x.days+' days'} (about ${moneyR(per(x))}/month)`;
+  if(tiers.length){const first=tiers[0],last=tiers[tiers.length-1];const need=Math.max(...tiers.map(per));
+    out.push(line(first,`First ${k(first.reward)}`)+(last!==first?' · '+line(last,'Full bonus'):''));
+    if(cap){const hard=tiers.find(x=>per(x)===need);const hl=hard!==first&&hard!==last?` (the ${moneyR(hard.spend)}-in-${hard.days}-days tier needs about ${moneyR(need)}/month)`:'';if(need>cap*2){s='warn';out.push(`More than double your usual ${moneyR(cap)}/month${hl} — needs big purchases or manufactured spend.`)}else if(need>cap){s='warn';out.push(`Above your usual ${moneyR(cap)}/month${hl} — plan timed purchases or MS.`)}else out.push(`Fits your usual ${moneyR(cap)}/month.`)}}
+  else if(p.tiers&&p.tiers.length)out.push('No real minimum spend.');
+  if(p.ends){const n=daysBetween(t,parseD(p.ends));if(n<0){s='warn';out.push(`Prince of Travel shows this offer ended ${fmtDateY(p.ends)} — check it’s still live.`)}else if(n<=21){s='warn';out.push(`Offer ends ${fmtDateY(p.ends)} (${dayWord(n)}).`)}}
+  if(p.note)out.push(p.note);
+  return{s,lines:out,url:p.url}}
+
 /* ---------- moves ---------- */
 function openMoves(){const a=ADV(),ps=pmbState();if(!ps.list)return[];
   return ps.list.offers.filter(o=>o.type==='card'&&o.catalogId&&(a.showUS||!o.us)).map(o=>{const cat=CATALOG_BY[o.catalogId];if(!cat)return null;
     const prog=PROGRAMS[cat.program]||{};const cash=!!prog.cash||o.cashBonus!=null;
     const bonus=o.bonusPts?o.bonusPts*cpp(cat.program)/100:(o.cashBonus||0);const fee=o.fyf?0:(cat.fee||0);
-    const e=advElig(cat);return{key:'open:'+o.catalogId,kind:'open',cat,o,cash,value:Math.round(bonus-fee),bonus,fee,
+    const e=advElig(cat);const sc=spendCheck(o.catalogId);return{sc,key:'open:'+o.catalogId,kind:'open',cat,o,cash,value:Math.round(bonus-fee),bonus,fee,
       rebate:ps.current?o.rebate:null,e,title:cat.name,sub:`${o.bonusPts?(o.bonusPts/1000)+'k '+(prog.name||''):o.cashBonus?moneyR(o.cashBonus)+' cash back':esc(o.offer)}${o.fyf?' · first year free':cat.fee?' · '+moneyR(cat.fee)+' fee':''}`}}).filter(Boolean)
     .filter(m=>m.value>0).sort((x,y)=>((x.e.s==='no')-(y.e.s==='no'))||(x.cash-y.cash)||(y.value-x.value))}
 function planFor(c){return(ADV().plans||[]).find(p=>p.cardId===c.id)}
@@ -107,6 +121,7 @@ function moveHTML(m){const reb=m.rebate?`<span class="advchip">PMB +${moneyR(m.r
   const card=m.c?m.c:null;const art=m.cat?miniCard(m.cat,true):card?miniCard(cardDef(card),true):'';
   return `<div class="advmove"><div class="row" style="gap:12px;align-items:flex-start">${art}<div class="grow" style="min-width:0"><div style="font-weight:600">${esc(m.title)}${m.cash?' <span class="tiny muted">· cash back</span>':''}</div><div class="small muted">${m.sub}</div></div><div style="text-align:right">${val}</div></div>
    <div class="advwhy">${m.e.why.map(w=>`<div><i style="background:${DOT[m.e.s]}"></i>${esc(w)}</div>`).join('')||`<div><i style="background:${DOT[m.e.s]}"></i>Looks eligible.</div>`}</div>
+   ${m.sc?`<div class="advwhy">${m.sc.lines.map((w,i)=>`<div><i style="background:${i===0?'var(--muted)':DOT[m.sc.s]}"></i><span>${esc(w)}${i===0&&m.sc.url?` <a href="${esc(m.sc.url)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">PoT ↗</a>`:''}</span></div>`).join('')}</div>`:m.kind==='open'?'<div class="advwhy"><div><i style="background:var(--muted)"></i>Minimum spend not loaded for this card.</div></div>':''}
    <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${reb}<div class="grow"></div>${m.kind==='close'&&m.c?`<button class="sm" data-act="advret" data-id="${esc(m.c.id)}">Retention offer</button>`:''}<button class="sm" data-act="advlog" data-k="${esc(m.key)}" data-a="snoozed">Not now</button><button class="sm" data-act="advlog" data-k="${esc(m.key)}" data-a="skipped">Skip</button><button class="sm primary" data-act="advlog" data-k="${esc(m.key)}" data-a="done">Done</button></div></div>`}
 let advShowNo=false,advShowAll=false;
 function vAdvisor(){const r=reminders();let h='';
