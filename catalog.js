@@ -55,6 +55,7 @@ const PROGRAMS={
  ascott:{name:'Ascott Star Rewards',cpp:0.3,pot:true,partners:[]},
  ana:{name:'ANA Mileage Club',cpp:2.1,pot:true,partners:[]},
  lifemiles:{name:'Avianca LifeMiles',cpp:1.8,pot:true,partners:[]},
+ aeromexico:{name:'Aeromexico Rewards',cpp:1.0,partners:[]},
  delta:{name:'Delta SkyMiles',cpp:1.6,pot:true,note:'1.2¢ USD ≈ 1.6¢ CAD',partners:[]},
  emirates:{name:'Emirates Skywards',cpp:1.7,pot:true,partners:[]},
  finnair:{name:'Finnair Plus',cpp:2.0,pot:true,partners:[]},
