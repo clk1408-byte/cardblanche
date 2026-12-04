@@ -120,7 +120,7 @@ async function push(){let did=false;
         else delete ST.files[f];
         if(!ST.dirty[f])break}}}
   return did}
-const APP_VERSION='1.6.0';
+const APP_VERSION='1.6.1';
 const deviceName=()=>(ST.cfg&&ST.cfg.device)||'CardBlanche';
 window.addEventListener('online',()=>queueSync(300));window.addEventListener('offline',()=>setSync('offline'));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')queueSync(300);else if(Object.keys(ST.dirty).length)sync()});
@@ -745,5 +745,5 @@ $('#sync').addEventListener('click',()=>{if(ST.cfg)sync(true)});
 
 /* ================= boot ================= */
 function ensureEarn(){D.cards.forEach(c=>{const e=earnRecord(c);if(!same(e,c.earn)){c.earn=e;c.updatedAt=Date.now();ST.dirty['cards.json']=ST.dirty['cards.json']||'add earn summaries'}});persist()}
-async function boot(){route();if(ST.cfg){await sync(true);ensureEarn();rollCredits();render();if(Object.keys(ST.dirty).length)queueSync(1500)}}
-boot();
+async function boot(){try{route()}catch(e){console.error(e)}/* a view error must never stop sync */if(ST.cfg){await sync(true);ensureEarn();rollCredits();render();if(Object.keys(ST.dirty).length)queueSync(1500)}}
+/* boot() is called at the end of advisor.js, the last script, so every view exists before the first render */

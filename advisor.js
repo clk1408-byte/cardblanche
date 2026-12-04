@@ -153,3 +153,5 @@ $('#app').addEventListener('click',e=>{const t=e.target.closest('[data-act]');if
   else if(a==='advall'){advShowAll=!advShowAll;render()}
   else if(a==='advamex'){if(t.dataset.v==='yes'){setAdv({amexBlocked:false,amexCheckedAt:todayISO()},'advisor: Amex pre-approval passed');toast('Amex unblocked')}else{setAdv({amexCheckedAt:todayISO()},'advisor: Amex pre-approval still no');toast('Next reminder in 3 months')}render()}
   else if(a==='advitin'){if(t.dataset.v==='done')setAdv({itinDone:true},'advisor: ITIN done');else setAdv({itinSnooze:isoD(addMo(today(),1))},'advisor: ITIN reminder snoozed');render()}});
+
+boot();
