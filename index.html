@@ -176,6 +176,15 @@ a.lnk{color:var(--blue)}
 .schip.bad{background:rgba(110,20,20,.85);color:#ffb4b4}
 .schip.ok{background:rgba(15,80,45,.85);color:#9fe3b9}
 @media (min-width:900px){.wbanks{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:0 24px;align-items:start}}
+/* Advisor */
+.advmove{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.advval{font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}
+.advwhy{margin-top:8px;font-size:12.5px;color:var(--muted)}
+.advwhy>div{display:flex;gap:7px;align-items:baseline;margin-top:3px}
+.advwhy i{flex:0 0 7px;height:7px;border-radius:50%;display:inline-block;transform:translateY(-1px)}
+.advchip{background:rgba(60,140,255,.16);color:#8fb8ff;font-size:12px;padding:4px 9px;border-radius:10px;white-space:nowrap}
+.advrem>div{display:flex;gap:9px;padding:8px 0 0;margin-top:8px;border-top:1px solid var(--line)}
+.advrem>div.warn{color:var(--warn)}
 </style>
 </head>
 <body>
@@ -194,6 +203,7 @@ a.lnk{color:var(--blue)}
 <div id="layer"></div>
 <script src="catalog.js"></script>
 <script src="app.js"></script>
+<script src="advisor.js"></script>
 <script>
 if('serviceWorker' in navigator&&location.protocol==='https:'){
   /* when a new version of the app takes over, reload once so it's used right away */

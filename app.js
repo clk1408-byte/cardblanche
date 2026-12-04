@@ -31,9 +31,10 @@ function toast(t){const el=document.createElement('div');el.className='toast';el
    data[name]                 — this device's current copy
    dirty[name] = reason text  — changed here, not yet on GitHub
    On a clash, both sides are merged against the base, record by record. */
-const FILES=['cards.json','card-events.json','payruns.json','balances.json','settings.json','bonuses.json'];
-const KEYF={'bonuses.json':r=>r.id,'cards.json':r=>r.id,'card-events.json':r=>r.id,'payruns.json':r=>r.id,'balances.json':r=>r.runId+'|'+r.cardId};
-const EMPTY={'bonuses.json':[],'cards.json':[],'card-events.json':[],'payruns.json':[],'balances.json':[],'settings.json':{}};
+const FILES=['cards.json','card-events.json','payruns.json','balances.json','settings.json','bonuses.json','advisor-log.json','pmb-offers.json','playbook.json'];
+/* pmb-offers.json and playbook.json are read-only here (written by Claude); they are never marked dirty, so never pushed. */
+const KEYF={'bonuses.json':r=>r.id,'cards.json':r=>r.id,'card-events.json':r=>r.id,'payruns.json':r=>r.id,'balances.json':r=>r.runId+'|'+r.cardId,'advisor-log.json':r=>r.id};
+const EMPTY={'bonuses.json':[],'cards.json':[],'card-events.json':[],'payruns.json':[],'balances.json':[],'settings.json':{},'advisor-log.json':[],'pmb-offers.json':{},'playbook.json':{}};
 const ST={cfg:LS.get('cb_cfg'),files:{},data:{},dirty:{},head:null,etag:null,sync:{state:'idle',msg:'',at:LS.get('cb_lastsync')}};
 (function load(){const s=LS.get('cb_state');if(s){ST.files=s.files||{};ST.data=s.data||{};ST.dirty=s.dirty||{};ST.head=s.head||null;ST.imgTree=s.imgTree||null;ST.imgIndex=s.imgIndex||{};
     /* saved by a version that didn't know about card images: look at the whole repo again */
@@ -119,7 +120,7 @@ async function push(){let did=false;
         else delete ST.files[f];
         if(!ST.dirty[f])break}}}
   return did}
-const APP_VERSION='1.5.1';
+const APP_VERSION='1.6.0';
 const deviceName=()=>(ST.cfg&&ST.cfg.device)||'CardBlanche';
 window.addEventListener('online',()=>queueSync(300));window.addEventListener('offline',()=>setSync('offline'));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')queueSync(300);else if(Object.keys(ST.dirty).length)sync()});
@@ -650,33 +651,13 @@ function pasteBalSheet(){sheet(`<h3>Paste balances</h3><p class="small muted">On
     pv.innerHTML=res.out.map(r=>`<div class="item" style="padding:7px 2px"><div class="grow small">${esc(PROGRAMS[r.p].name)}<div class="tiny muted">from “${esc(r.name)}”</div></div><div class="small">${fmtBal(r.p,r.val)}</div></div>`).join('')+(res.miss.length?`<div class="tiny" style="color:var(--warn);padding-top:6px">Not recognised: ${res.miss.map(esc).join(', ')}</div>`:'')};
   ok.onclick=()=>{const nb=Object.assign({},S().pointsBalances||{});res.out.forEach(r=>nb[r.p]=r.val);setSetting('pointsBalances',nb,`points: ${res.out.length} balances`);setSetting('pointsBalancesAsOf',todayISO());closeSheet();render();toast(`Saved ${res.out.length} balances`)}})}
 
-/* ================= More ================= */
-let moreTab='next';
-function vMore(){const tabs=[['next','Best next card'],['rules','Eligibility'],['settings','Settings']];
-  let h=`<div class="seg">${tabs.map(([k,v])=>`<button data-act="mtab" data-t="${k}" class="${moreTab===k?'on':''}">${v}</button>`).join('')}</div>`;
-  return h+(moreTab==='next'?vNext():moreTab==='rules'?vRules():vSettings())}
-function annualEarn(defs,spend){let total=0;
-  CATS.forEach(c=>{const yr=(spend[c.id]||0)*12;if(!yr)return;let best=0;defs.forEach(d=>{let p=returnPct(d,c.id);const cap=(d.caps||[]).find(x=>x.cats.includes(c.id));if(cap){const capYr=cap.period==='month'?cap.amount*12:cap.amount;const share=cap.cats.reduce((a,k)=>a+(spend[k]||0)*12,0)||1;const myCap=capYr*yr/share;if(yr>myCap){const fb=cap.fallback*cpp(d.program);p=(myCap*p+(yr-myCap)*fb)/yr}}if(p>best)best=p});total+=yr*best/100});return total}
-function vNext(){const mine=activeCards().map(cardDef).filter(d=>!d.usd);const owned=new Set(activeCards().map(c=>c.catalogId));const spend=S().spend||{};const base=annualEarn(mine,spend);
-  const cands=CATALOG.filter(c=>!c.biz&&!owned.has(c.id)).map(c=>{const gain=annualEarn([...mine,c],spend)-base;return{c,gain,net:gain-c.fee,elig:eligibility(c)}}).sort((a,b)=>b.net-a.net);
-  return `<div class="card"><div class="small muted">With your current wallet and spending you earn about</div><div class="big">${moneyR(base)}/yr</div><div class="small muted">Edit your monthly spending in Settings.</div></div><h2>Cards that add the most</h2><div class="card list">`+cands.slice(0,10).map(x=>`<div class="item">${miniCard(x.c,true)}<div class="grow"><div class="ellipsis">${esc(x.c.name)}</div><div class="small muted">+${moneyR(x.gain)} earn − ${moneyR(x.c.fee)} fee${x.c.waiver?' · '+x.c.waiver:''}</div><div class="tiny" style="color:${x.elig.s==='no'?'var(--bad)':x.elig.s==='ok'?'var(--accent)':'var(--warn)'}">${esc(x.elig.t)}</div></div><div class="pct" style="${x.net<0?'color:var(--muted)':''}">${x.net>=0?'+':''}${moneyR(x.net)}</div></div>`).join('')+`</div><div class="small muted" style="margin:0 6px">Ongoing yearly value before welcome bonuses.</div>`}
-const monthsAgo=s=>{if(!s)return null;const[y,m]=s.split('-').map(Number);const t=new Date();return(t.getFullYear()-y)*12+(t.getMonth()+1-m)};
-function eligibility(c){if(c.prepaid)return{s:'ok',t:'Prepaid — no credit check'};
-  const hist=D.cards.filter(w=>w.catalogId===c.id||D.events.some(e=>e.cardId===w.id&&e.type==='product_switch'&&(e.fromProduct===c.name||e.toProduct===c.name)));
-  const opens=hist.map(w=>monthsAgo(w.openedDate)).filter(x=>x!=null);const recentOpen=opens.length?Math.min(...opens):null;
-  const holdingNow=hist.some(w=>w.status!=='closed');const closes=hist.map(w=>w.closedDate?monthsAgo(w.closedDate):null).filter(x=>x!=null);const recent=holdingNow?0:Math.min(recentOpen??99,...(closes.length?closes:[99]));
-  if(c.issuer==='amex'&&hist.length)return{s:'no',t:'Amex: welcome bonus is once per card — you’ve had this one'};
-  if(c.issuer==='scotia'&&hist.length&&recent<24)return{s:'no',t:'Scotiabank: no bonus if you’ve had this card in the last 2 years'};
-  if((c.issuer==='td'||c.issuer==='cibc')&&hist.length&&recent<12)return{s:'no',t:`${ISSUERS[c.issuer]}: you’ve had this card in the last 12 months`};
-  if(c.aeroplanType){const got=D.cards.some(w=>{const d=cardDef(w);return d.aeroplanType===c.aeroplanType&&D.events.some(e=>e.cardId===w.id&&e.type==='bonus_spend_met'&&monthsAgo((e.date||'').slice(0,7))!=null&&monthsAgo(e.date.slice(0,7))<12)});if(got)return{s:'no',t:'Aeroplan: bonus on this card type already received in the last 12 months'}}
-  if(hist.length)return{s:'warn',t:'You’ve held this card — check the issuer’s terms'};return{s:'ok',t:'Likely eligible'}}
-function vRules(){const rules=[['American Express','Welcome bonus once per card per lifetime (you’re ineligible if you have or have had that card).'],['Scotiabank','No welcome bonus if you’ve held the same card in the last 2 years.'],['Aeroplan co-brands','Aeroplan bonus points once per card type (e.g. Visa Infinite) per 12 months, across TD, CIBC and Amex.'],['TD & CIBC','Generally no bonus if you’ve had the same card in the past 12 months.'],['Product switches','Switching usually forfeits a new-card bonus.']];
-  return `<h2>Am I eligible?</h2><div class="small muted" style="margin:0 6px 8px">Checked against your wallet history, including closed cards and product switches.</div><div class="card list">`+CATALOG.filter(c=>!c.biz).map(c=>{const e=eligibility(c);return `<div class="item">${miniCard(c)}<div class="grow"><div class="ellipsis small">${esc(c.name)}</div><div class="tiny" style="color:${e.s==='no'?'var(--bad)':e.s==='ok'?'var(--accent)':'var(--warn)'}">${esc(e.t)}</div></div></div>`}).join('')+`</div><h2>Issuer rules</h2>`+rules.map(([t,d])=>`<div class="card"><div style="font-weight:600">${t}</div><div class="small muted">${d}</div></div>`).join('')}
+/* ================= Advisor (was More) — views live in advisor.js ================= */
+let moreTab='moves';
 function vSettings(){const sp=S().spend||{};const c=ST.cfg||{};const n=Object.keys(ST.dirty).length;
   let h=`<h2>Sync</h2><div class="card"><div class="kvs"><span>Data repo</span><span>${esc(c.owner)}/${esc(c.repo)} (${esc(BR())})</span><span>This device</span><span>${esc(c.device||'—')}</span><span>App version</span><span>${APP_VERSION} · ${Object.keys(IMG.urls).length}/${Object.keys(ST.imgIndex).length} card images on this device</span><span>Status</span><span>${esc($('#synctxt')?$('#synctxt').textContent:'')}${ST.sync.at?' · last sync '+new Date(ST.sync.at).toLocaleString('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):''}</span></div>${n?`<div class="small" style="color:var(--warn);margin-top:6px">Waiting to upload: ${Object.entries(ST.dirty).map(([f,w])=>esc(f)).join(', ')}</div>`:''}
     <div class="btns" style="margin-top:10px"><button class="sm" data-act="syncnow">Sync now</button><button class="sm" data-act="setup">Change key or repo</button><a class="btn sm" href="https://github.com/${encodeURIComponent(c.owner||'')}/${encodeURIComponent(c.repo||'')}/commits" target="_blank" rel="noopener">Change history on GitHub</a></div></div>`;
   h+=`<h2>Pay runs</h2><div class="card"><label style="margin-top:0">Days between pay runs (used to warn about due dates)</label><input type="number" min="7" max="60" id="gap" value="${S().roundGapDays||25}"><div style="font-weight:600;margin:14px 0 4px">Funding accounts</div>${accounts().map((a,i)=>`<div class="frow" style="grid-template-columns:1fr 80px auto"><input data-acc="${i}" data-f="name" value="${esc(a.name)}"><select data-acc="${i}" data-f="currency"><option ${a.currency==='CAD'?'selected':''}>CAD</option><option ${a.currency==='USD'?'selected':''}>USD</option></select><button class="sm danger" data-act="delacc" data-i="${i}">✕</button></div>`).join('')}<button class="sm" data-act="addacc" style="margin-top:6px">+ Account</button></div>`;
-  h+=`<h2>Monthly spending</h2><div class="card"><div class="small muted">Used for “Best next card”.</div><div class="grid2">${CATS.map(k=>`<div><label class="tiny">${k.icon} ${k.name}</label><input type="number" inputmode="numeric" data-spend="${k.id}" value="${sp[k.id]||0}"></div>`).join('')}</div></div>`;
+  h+=`<h2>Monthly spending</h2><div class="card"><div class="small muted">Used by the Advisor for your monthly spend.</div><div class="grid2">${CATS.map(k=>`<div><label class="tiny">${k.icon} ${k.name}</label><input type="number" inputmode="numeric" data-spend="${k.id}" value="${sp[k.id]||0}"></div>`).join('')}</div></div>`;
   h+=`<h2>Bring over data from the old Card Signals</h2><div class="card small muted">In the old app: More → Settings → Copy backup, then paste here. Points balances, point values, spending, credits and free nights come across; cards don’t (your wallet here is the source of truth).<div class="btns" style="margin-top:8px"><button class="sm" data-act="importold">Paste backup</button></div></div>`;
   h+=`<h2>Install</h2><div class="card small muted">Phone: open this page in Chrome → ⋮ → <b>Install app</b> (or Add to Home screen). Laptop: Chrome/Edge address bar → install icon. Each device asks for the access key once.</div>`;
   h+=`<button class="danger" style="width:100%;margin-top:6px" data-act="forget">Remove key and data from this device</button>`;
